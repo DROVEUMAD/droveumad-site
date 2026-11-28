@@ -16,6 +16,8 @@
   button{font:inherit;color:inherit}
   a{color:inherit}
   #stage{position:fixed;inset:0;transition:filter .6s var(--ease), transform .8s var(--ease)}
+  #stage{overflow:hidden}
+  #panw{position:absolute;inset:0;will-change:transform}
   #stage canvas{display:block;width:100%;height:100%}
   #ovscreen{position:absolute;left:0;top:0;width:300px;height:400px;object-fit:cover;transform-origin:0 0;pointer-events:none;visibility:hidden;backface-visibility:hidden}
   /* SOCIAL: the digital standee, warped onto the screen in the render */

@@ -81,7 +81,9 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-stage.appendChild(renderer.domElement);
+// phones: everything that sits on the picture lives in one layer, so the room and its arrows can never drift apart
+const panW = document.createElement('div'); panW.id = 'panw'; stage.appendChild(panW);
+panW.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
@@ -137,9 +139,17 @@ function baseSize() {
   else if (a < IMG_A) { w = Math.max(a / IMG_A, 0.82); h = w * IMG_A / a; }  // squarer windows: keep most of the studio in view
   return [w, h];
 }
+/* Panorama mode (phones, resting in the room): the whole width of the picture is drawn once on a wide canvas,
+   and swiping just slides that layer (canvas, screens, arrows) with one CSS transform. */
+let PANO = false, CW = 1, TX = 0;
+function sizeCanvas() {
+  CW = PANO ? Math.round(innerWidth / baseSize()[0]) : innerWidth;
+  renderer.setSize(CW, innerHeight, false);
+  renderer.domElement.style.width = PANO ? CW + 'px' : '100%';
+}
 function resize() {
   if (!innerWidth || !innerHeight) return;
-  renderer.setSize(innerWidth, innerHeight, false);
+  sizeCanvas();
   const [w] = baseSize();
   HOME = { cx: 0.5, cy: innerWidth / innerHeight < 0.9 ? 0.5 : 0.52 };
   if (!document.body.classList.contains('dim')) { goal.cx = HOME.cx + pan; goal.cy = HOME.cy; goal.z = 1; }
@@ -152,10 +162,14 @@ function applyView() {
   // keep the view inside the picture (unless the picture is shorter than a phone screen)
   const cx = vw >= 1 ? 0.5 : Math.min(1 - vw / 2, Math.max(vw / 2, view.cx + parX));
   const cy = vh >= 1 ? 0.5 : Math.min(1 - vh / 2, Math.max(vh / 2, view.cy + parY));
-  U.uScale.value.set(vw, vh); U.uOffset.value.set(cx - vw / 2, (1 - cy) - vh / 2);
+  if (PANO) { U.uScale.value.set(1, vh); U.uOffset.value.set(0, (1 - cy) - vh / 2); TX = -(cx - vw / 2) * CW; }
+  else { U.uScale.value.set(vw, vh); U.uOffset.value.set(cx - vw / 2, (1 - cy) - vh / 2); TX = 0; }
+  const tf = TX ? `translate3d(${TX}px,0,0)` : '';
+  panW.style.transform = tf; hsWrap.style.transform = tf;
   return [cx, cy];
 }
-const toScreen = (a, cx, cy) => [((a[0] - (cx - vw / 2)) / vw) * innerWidth, ((a[1] - (cy - vh / 2)) / vh) * innerHeight];
+// in panorama mode x is measured along the wide layer (the layer itself is shifted by TX)
+const toScreen = (a, cx, cy) => [PANO ? a[0] * CW : ((a[0] - (cx - vw / 2)) / vw) * innerWidth, ((a[1] - (cy - vh / 2)) / vh) * innerHeight];
 function focusOn(key) {
   const a = ANCH[key]; if (!a) return false;
   goal.cx = a[0]; goal.cy = a[1] + 0.04; goal.z = innerWidth / innerHeight < 0.9 ? 1.6 : 2.3; return true;
@@ -223,6 +237,7 @@ function tint(key) { lightGoal = key && TINT[key] ? lin(TINT[key]) : lin(userHex
 /* ---------- SOCIAL standee: the poster plays on the screen, warped to its corners ---------- */
 const SCREEN = [[0.19416, 0.37398], [0.23826, 0.36495], [0.24314, 0.48608], [0.19995, 0.49678]];   // TL, TR, BR, BL in picture coords
 const sdEl = document.getElementById('standee'), SDW = 360, SDH = 638;
+panW.appendChild(sdEl);
 const sdLayers = [...sdEl.querySelectorAll('.sd-layer')];
 const sdMain = sdEl.querySelector('.sd-main');
 function adj(m) { return [m[4] * m[8] - m[5] * m[7], m[2] * m[7] - m[1] * m[8], m[1] * m[5] - m[2] * m[4], m[5] * m[6] - m[3] * m[8], m[0] * m[8] - m[2] * m[6], m[2] * m[3] - m[0] * m[5], m[3] * m[7] - m[4] * m[6], m[1] * m[6] - m[0] * m[7], m[0] * m[4] - m[1] * m[3]]; }
@@ -247,7 +262,7 @@ let ovEl = null;
   v.id = 'ovscreen'; v.src = 'media/overland-anim.mp4'; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.setAttribute('aria-hidden', 'true');
   v.addEventListener('loadeddata', () => { ovEl = v; v.play().catch(() => {}); }, { once: true });
   v.addEventListener('error', () => v.remove(), { once: true });
-  document.getElementById('stage').appendChild(v);
+  panW.appendChild(v);
 }
 // the loop: poster in, hold, out; then the High Key marks cut through their colours
 const SD_LOOP = 13;
@@ -297,10 +312,10 @@ const spots = Object.keys(ANCH).map((id) => {
 function placeSpots(cx, cy) {
   const w = innerWidth, h = innerHeight;
   for (const s of spots) {
-    const [x, y] = toScreen(s.a, cx, cy);
-    const off = x < 20 || x > w - 20 || y < 40 || y > h - 60;
+    const [x, y] = toScreen(s.a, cx, cy), sx = x + TX;
+    const off = sx < 20 || sx > w - 20 || y < 40 || y > h - 60;
     s.el.classList.toggle('flip', y < 110 || s.id === 'mvmnt');
-    s.el.classList.toggle('tl', w < 760 ? x > w / 2 : x > w - 260);
+    s.el.classList.toggle('tl', w < 760 ? sx > w / 2 : sx > w - 260);
     s.el.style.translate = `${x}px ${y}px`;
     s.el.style.visibility = off ? 'hidden' : 'visible';
   }
@@ -551,8 +566,10 @@ function tick() {
   view.cx += (goal.cx - view.cx) * k; view.cy += (goal.cy - view.cy) * k; view.z += (goal.z - view.z) * k;
   U.uColor.value.lerp(lightGoal, kc);
   // the preview frame can start at zero size and grow without a resize event: keep the canvas matched every frame
+  const wantPano = innerWidth / innerHeight < 0.9 && goal.z === 1 && Math.abs(view.z - 1) < 0.002 && !document.body.classList.contains('dim');
+  if (wantPano !== PANO) { PANO = wantPano; sizeCanvas(); }
   renderer.getSize(_sz);
-  if (innerWidth && innerHeight && (_sz.x !== innerWidth || _sz.y !== innerHeight)) resize();
+  if (innerWidth && innerHeight && (_sz.x !== CW || _sz.y !== innerHeight)) resize();
   const [cx, cy] = applyView();
   renderer.render(scene, cam);
   placeSpots(cx, cy);
