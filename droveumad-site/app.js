@@ -471,7 +471,7 @@ function renderCase(p) {
     </div>`;
   let media = '';
   const list = p.media || [];
-  if (p.lab) media = `<figure class="mf" style="grid-column:span 7"><img src="img/reflex.jpg" alt="Reflex"></figure>` + info;
+  if (p.lab) media = `<figure class="mf" style="grid-column:span 7;aspect-ratio:4/3">${reflexFrame()}</figure>` + info;
   else if (!list.length) media = `<div class="blk ph mono" style="grid-column:span 7">MEDIA COMING SOON</div>` + info;
   else {
     media += fig(p, list[0], 'grid-column:span 7') + info;
@@ -538,13 +538,19 @@ function openAbout() {
   document.getElementById('pdNum').textContent = ''; document.getElementById('pdName').textContent = 'ABOUT';
   showSheet(false);
 }
+/* Reflex runs live inside the Lab. On touch screens it plays on its own (a phone swipe should still scroll the page);
+   "Open full screen" gives the hands-on version there. */
+function reflexFrame() {
+  const src = TOUCH ? 'reflex/?embed' : 'reflex/?inline';
+  return `<iframe src="${src}" title="Reflex, an interactive experiment" loading="lazy" style="display:block;width:100%;height:100%;border:0;${TOUCH ? 'pointer-events:none;' : ''}"></iframe>`;
+}
 function openLab() {
   current = null; focusOn('lab'); tint('lab');
   caseBody.innerHTML = `<div style="display:flex;flex-direction:column;gap:2px">
     <header class="blk hero" style="padding:16px 18px 0;overflow:hidden"><div class="meta mono"><span>LAB — EXPERIMENTS</span><span>SELF-INITIATED</span></div><h1 style="margin-bottom:-.1em">Lab</h1></header>
     <div class="grid">
-      <a href="#reflex" style="grid-column:span 8;aspect-ratio:4/3;border-radius:4px;overflow:hidden;display:block"><img src="img/reflex.jpg" alt="Reflex" style="width:100%;height:100%;object-fit:cover;display:block"></a>
-      <div class="blk" style="grid-column:span 4;padding:24px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:24px"><div style="display:flex;flex-direction:column;gap:10px"><span class="mono" style="font-size:11px;color:#8e8e8e">01 · INTERACTIVE EXPERIMENT · 2026</span><span style="font-size:44px;font-weight:700;letter-spacing:-.02em">REFLEX</span><span style="font-size:16px;line-height:1.45;color:#d0d0d0">Thirteen feelings as glowing pills. Move closer and each one reacts the way it would to you.</span></div><a href="#reflex" class="pill in" style="width:max-content;text-decoration:none">Open →</a></div>
+      <div style="grid-column:span 8;aspect-ratio:4/3;border-radius:4px;overflow:hidden;background:#000">${reflexFrame()}</div>
+      <div class="blk" style="grid-column:span 4;padding:24px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:24px"><div style="display:flex;flex-direction:column;gap:10px"><span class="mono" style="font-size:11px;color:#8e8e8e">01 · INTERACTIVE EXPERIMENT · 2026</span><span style="font-size:44px;font-weight:700;letter-spacing:-.02em">REFLEX</span><span style="font-size:16px;line-height:1.45;color:#d0d0d0">Thirteen feelings as glowing pills. Move closer and each one reacts the way it would to you.</span></div><a href="reflex/" class="pill in" style="width:max-content;text-decoration:none">Open full screen →</a></div>
       ${[2, 3, 4].map((i) => `<div class="ph mono" style="grid-column:span 4;min-height:240px;border:1.5px dashed #9a9a9a;border-radius:4px;color:#555">0${i} — [ Next experiment ]</div>`).join('')}
     </div></div>`;
     requestAnimationFrame(fitHeroes);
