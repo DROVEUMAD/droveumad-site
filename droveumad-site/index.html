@@ -58,6 +58,8 @@
   .hotspot::after{content:'';position:absolute;inset:-7px;border-radius:999px;border:1px solid rgba(214,212,253,.55);animation:ping 2.4s var(--ease) infinite}
   .hotspot:hover,.hotspot:focus-visible{background:var(--lav);border-color:var(--lav);color:#000;scale:1.12;outline:none}
   .hotspot .tag{position:absolute;left:44px;top:50%;transform:translate(-6px,-50%);opacity:0;white-space:nowrap;pointer-events:none;background:rgba(8,8,8,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 12px;display:flex;gap:10px;align-items:baseline;transition:opacity .25s ease,transform .3s var(--ease);color:var(--paper)}
+  /* phones: no frosted blur behind the arrows; iOS redraws it late while the room slides, leaving a ghost disc */
+  @media (hover:none){.hotspot,.hotspot .tag{backdrop-filter:none;-webkit-backdrop-filter:none}.hotspot{background:rgba(0,0,0,.45)}.hotspot .tag{background:rgba(10,10,10,.9)}}
   .hotspot .tag b{font-size:13px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
   .hotspot .tag span{font-size:11px;color:#a8a8a8}
   .hotspot:hover .tag,.hotspot:focus-visible .tag,.hotspot.on .tag{opacity:1;transform:translate(0,-50%)}
