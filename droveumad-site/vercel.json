@@ -2,5 +2,20 @@
   "cleanUrls": true,
   "headers": [
     { "source": "/(room|media|img|fonts|standee)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+  ],
+  "redirects": [
+    { "source": "/delhi-contemporary-art-week-2025", "destination": "/#dcaw", "permanent": true },
+    { "source": "/india-art-fair-2025", "destination": "/#iaf", "permanent": true },
+    { "source": "/latitude-28", "destination": "/#lat", "permanent": true },
+    { "source": "/take-on-symposium", "destination": "/#takeon", "permanent": true },
+    { "source": "/overland", "destination": "/#overland", "permanent": true },
+    { "source": "/about", "destination": "/#about", "permanent": true },
+    { "source": "/contact", "destination": "/#about", "permanent": true },
+    { "source": "/work", "destination": "/#index", "permanent": true },
+    { "source": "/links", "destination": "/", "permanent": false },
+    { "source": "/shop", "destination": "/", "permanent": true },
+    { "source": "/exhibits", "destination": "/", "permanent": true },
+    { "source": "/art-droveumad", "destination": "/", "permanent": true },
+    { "source": "/test", "destination": "/", "permanent": true }
   ]
 }

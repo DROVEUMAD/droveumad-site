@@ -257,7 +257,8 @@ function placeStandee(cx, cy) { warp(sdEl, SCREEN, SDW, SDH, cx, cy); if (ovEl) 
 const OVERLAND = [[0.74217, 0.25309], [0.80627, 0.25309], [0.80015, 0.38508], [0.73733, 0.38508]];
 const OVW = 300, OVH = 400;
 let ovEl = null;
-{
+const OVERLAND_VIDEO = false;   // flip to true once media/overland-anim.mp4 is added
+if (OVERLAND_VIDEO) {
   const v = document.createElement('video');
   v.id = 'ovscreen'; v.src = 'media/overland-anim.mp4'; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.setAttribute('aria-hidden', 'true');
   v.addEventListener('loadeddata', () => { ovEl = v; v.play().catch(() => {}); }, { once: true });
@@ -530,7 +531,7 @@ function openAbout() {
   caseBody.innerHTML = `<div style="display:flex;flex-direction:column;gap:2px">
     <header class="blk hero" style="padding:16px 18px 0;overflow:hidden"><div class="meta mono"><span>ABOUT</span><span>NEW DELHI</span></div><h1 style="margin-bottom:-.1em">Dhruv Mehta</h1></header>
     <div class="grid">
-      <div class="blk" style="grid-column:span 8;padding:28px 22px;display:flex;flex-direction:column;gap:28px"><p class="story" style="font-size:clamp(22px,2.6vw,38px);font-weight:600;letter-spacing:-.01em">Dhruv Mehta is a Creative Director &amp; Technologist bridging the gap between high-end design and technical execution.</p><p class="story mono" style="font-size:14px;color:#8e8e8e">[ Longer bio — in your words ]</p></div>
+      <div class="blk" style="grid-column:span 8;padding:28px 22px;display:flex;flex-direction:column;gap:28px"><p class="story" style="font-size:clamp(22px,2.6vw,38px);font-weight:600;letter-spacing:-.01em">Dhruv Mehta is a Creative Director &amp; Technologist. He designs things, and then he builds them.</p><div class="story" style="display:flex;flex-direction:column;gap:14px;font-size:17px;line-height:1.55;color:#d0d0d0;max-width:62ch"><p style="margin:0">Dhruv is from Chandigarh and works out of New Delhi under the name DROVEUMAD. He trained as a computer engineer and drifted into design, and the two never quite separated: he makes identities, motion, 3D and the websites they live on, often down to the code. This studio is one of them.</p><p style="margin:0">He is Senior Communication Designer at India Art Fair, working across the fair\u2019s brand, motion, film and web. Before that he led creative at Six5Six and For The Culture, and co-founded Hanji Studio.</p><p style="margin:0">Most of his work sits close to art, music and culture: galleries and art weeks, a hip hop collective, a beer brand at Holi. Between briefs he builds experiments like Reflex, to find out what an idea feels like once you can touch it.</p></div></div>
       <div class="blk" style="grid-column:span 4;padding:28px 22px;display:flex;flex-direction:column;gap:18px"><span class="mono" style="font-size:11px;letter-spacing:.08em;color:#8e8e8e">SERVICES</span><div style="font-size:18px;font-weight:600;line-height:1.6">Creative Direction<br>Design<br>3D Illustration<br>Web Development<br>Strategy</div><span class="mono" style="font-size:11px;letter-spacing:.08em;color:#8e8e8e;margin-top:10px">CONTACT</span><span style="font-size:18px;font-weight:600">hello@droveumad.com</span></div>
       <div class="blk" style="grid-column:span 12;padding:28px 22px"><span class="mono" style="font-size:11px;letter-spacing:.08em;color:#8e8e8e">WORKED WITH</span><div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 28px;font-size:clamp(20px,2.4vw,34px);font-weight:700;text-transform:uppercase">${CLIENTS.map((c) => `<span>${c}</span>`).join('')}</div></div>
     </div></div>`;
@@ -551,7 +552,6 @@ function openLab() {
     <div class="grid">
       <div style="grid-column:span 8;aspect-ratio:4/3;border-radius:4px;overflow:hidden;background:#000">${reflexFrame()}</div>
       <div class="blk" style="grid-column:span 4;padding:24px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:24px"><div style="display:flex;flex-direction:column;gap:10px"><span class="mono" style="font-size:11px;color:#8e8e8e">01 · INTERACTIVE EXPERIMENT · 2026</span><span style="font-size:44px;font-weight:700;letter-spacing:-.02em">REFLEX</span><span style="font-size:16px;line-height:1.45;color:#d0d0d0">Thirteen feelings as glowing pills. Move closer and each one reacts the way it would to you.</span></div><a href="reflex/" class="pill in" style="width:max-content;text-decoration:none">Open full screen →</a></div>
-      ${[2, 3, 4].map((i) => `<div class="ph mono" style="grid-column:span 4;min-height:240px;border:1.5px dashed #9a9a9a;border-radius:4px;color:#555">0${i} — [ Next experiment ]</div>`).join('')}
     </div></div>`;
     requestAnimationFrame(fitHeroes);
   document.getElementById('pdNum').textContent = ''; document.getElementById('pdName').textContent = 'LAB';
@@ -571,6 +571,7 @@ function route() {
   if (byId[h]) openProject(h);
   else if (h === 'about') openAbout();
   else if (h === 'lab') openLab();
+  else if (h === 'index') { if (document.body.classList.contains('case-open')) closeProject(); openIndex(); }
   else if (document.body.classList.contains('case-open')) closeProject();
 }
 addEventListener('hashchange', route);
