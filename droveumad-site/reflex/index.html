@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reflex — DROVEUMAD</title>
+<style>
+/* REFLEX — full-screen interactive field */
+@font-face{font-family:"General Sans";src:url("/fonts/GeneralSans-Variable.woff2") format("woff2");font-weight:200 700;font-display:swap}
+:root{--paper:#f2f2f0;--line:rgba(255,255,255,.5);--grotesk:"General Sans","Helvetica Neue",Helvetica,Arial,sans-serif}
+html,body{height:100%;margin:0;background:#000!important;overflow:hidden}
+body>*:not(.rfx){display:none!important}
+.rfx{color:var(--paper);font-family:var(--grotesk)}
+.rfx canvas#field{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none}
+.rfx .corner{position:fixed;pointer-events:none;display:grid;gap:10px;max-width:min(440px,calc(100vw - 40px))}
+.rfx .corner,.rfx .tools{mix-blend-mode:difference;color:#fff}
+.rfx .top{top:calc(env(safe-area-inset-top,0px) + 24px);left:max(24px,env(safe-area-inset-left,0px))}
+.rfx .bottom{bottom:calc(env(safe-area-inset-bottom,0px) + 24px);left:max(24px,env(safe-area-inset-left,0px))}
+.rfx h1{margin:0;font-weight:700;font-size:clamp(30px,4.4vw,56px);line-height:.9;letter-spacing:-.03em;text-transform:uppercase;color:#fff}
+.rfx .hint{margin:0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:500;opacity:.7}
+.rfx .reading{min-height:28px}
+.rfx .reading .name{font-weight:700;font-size:28px;line-height:1;letter-spacing:-.01em;text-transform:uppercase}
+.rfx .tools{position:fixed;right:max(24px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;gap:8px}
+.rfx .back{position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);right:max(24px,env(safe-area-inset-right,0px));mix-blend-mode:difference}
+.rfx .pillbtn{font:500 11px/1 var(--grotesk);letter-spacing:.1em;text-transform:uppercase;color:#fff;background:transparent;border:1px solid var(--line);border-radius:999px;padding:11px 18px;cursor:pointer;text-decoration:none;display:inline-block}
+.rfx .pillbtn:hover{border-color:#fff}
+.rfx .pillbtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.rfx.embed .corner,.rfx.embed .tools,.rfx.embed .back{display:none}
+.rfx.embed canvas#field{cursor:default}
+.rfx.inline canvas#field{cursor:none}
+@media (max-width:520px){.rfx .reading .name{font-size:22px}}
+</style>
+
+</head>
+<body>
+<div class="rfx" id="rfx">
+<canvas id="field" aria-label="Floating gradient pills, one per feeling, that react to your cursor"></canvas>
+<div class="corner top"><h1>Reflex</h1><p class="hint">Move closer. Each feeling reacts the way it would to you.</p></div>
+<div class="corner bottom" aria-live="polite"><div class="reading"><div class="name" id="name"></div></div></div>
+<a class="pillbtn back" href="/#lab">&larr; Droveumad</a>
+<div class="tools"><button class="pillbtn" id="scatter" type="button">Scatter</button></div>
+</div>
+<script>
+document.fonts.load('300 40px "General Sans"').catch(() => {}).finally(() => {
+  const root = document.getElementById('rfx');
+  const Q = new URLSearchParams(location.search);
+  const EMBED = Q.has('embed'), INLINE = Q.has('inline');   // inline: interactive, but without the page chrome (used inside the portfolio)
+  if (EMBED || INLINE) root.classList.add('embed');
+  if (INLINE) root.classList.add('inline');
+  const canvas = document.getElementById('field');
+  const ctx = canvas.getContext('2d');
+  const elName = document.getElementById('name');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const MOTION = reduce ? 0.35 : 1;
+  const TEMPO = 0.72;
+  const GROTESK = '"General Sans", "Helvetica Neue", Helvetica, Arial, sans-serif';
+
+  const probe = document.createElement('canvas').getContext('2d');
+  const HAS_FILTER = typeof probe.filter === 'string' && (probe.filter = 'blur(2px)', probe.filter === 'blur(2px)');
+  const N = HAS_FILTER ? (EMBED ? 64 : 128) : 36;
+  const C = N / 2;
+  const BLUR = `blur(${(N * 0.085).toFixed(1)}px)`;
+
+  const HW = 1.45, HH = 0.6, A = HW / HH;
+  const NW = Math.round(N * A);
+  function pill(g, cx, cy, hw, hh) {
+    g.beginPath();
+    g.moveTo(cx - hw + hh, cy - hh); g.lineTo(cx + hw - hh, cy - hh);
+    g.arc(cx + hw - hh, cy, hh, -Math.PI / 2, Math.PI / 2);
+    g.lineTo(cx - hw + hh, cy + hh);
+    g.arc(cx - hw + hh, cy, hh, Math.PI / 2, Math.PI * 1.5);
+    g.closePath();
+  }
+  function reach(b, nx, ny, s) {
+    const hw = b.base * HW * s, hh = b.base * HH * s;
+    return hw * hh / Math.sqrt((hh * nx) ** 2 + (hw * ny) ** 2);
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+
+  const u = v => v * N / 128;
+  function blob(g, x, y, rx, ry, rot, col) {
+    g.fillStyle = col; g.beginPath();
+    g.ellipse(u(x), u(y), Math.max(0.1, u(rx)), Math.max(0.1, u(ry)), rot || 0, 0, Math.PI * 2); g.fill();
+  }
+  function rim(g, col, w) {
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    pill(g, NW / 2, N / 2, NW / 2 - u(2), N / 2 - u(2));
+    g.lineWidth = u(w || 10); g.strokeStyle = col; g.stroke(); g.restore();
+  }
+  function waveLine(g, y, col, off, ph, amp, t) {
+    g.strokeStyle = col; g.lineWidth = u(20); g.lineCap = 'round'; g.beginPath();
+    for (let x = -10; x <= 138; x += 4) {
+      const jit = t > 0.2 ? (Math.random() - .5) * 3 * t : 0;
+      const yy = y + Math.sin(x * 0.07 + ph + off) * amp + jit;
+      x === -10 ? g.moveTo(u(x), u(yy)) : g.lineTo(u(x), u(yy));
+    }
+    g.stroke();
+  }
+
+  const FEELINGS = [
+    { id: 'anger', label: 'ANGER', behave: 'anger', base: '#ff3d12', glow: [255, 70, 30], ink: '#fff',
+      paint(g, t) {
+        blob(g, 64, 132, 90, 40, 0, '#ffa055');
+        blob(g, 64, 70, 70, 30, 0, t > 0.05 ? `rgba(255,${40 - 30 * t},10,${0.4 + 0.6 * t})` : 'rgba(255,40,10,.4)');
+        const k = 1 - 0.55 * t; blob(g, 64, 4, 58 * k, 42 * k, 0, '#16000c'); rim(g, '#ffc08a', 9);
+      } },
+    { id: 'joy', label: 'JOY', behave: 'joy', base: '#d6f02c', glow: [210, 240, 60], ink: '#000',
+      paint(g, t, T, b) {
+        blob(g, 30, 22, 54, 40, 0, '#f2ff6a');
+        const spin = -0.7 + Math.sin(T * 9 + b.seed) * 0.35 * t;
+        blob(g, 76, 80, 36 + 10 * t, 22 + 6 * t, spin, '#b6d830');
+        blob(g, 78, 82, 24 + 8 * t, 12 + 5 * t, spin, '#7a3cff'); rim(g, '#f7ffb0', 8);
+      } },
+    { id: 'love', label: 'LOVE', behave: 'love', base: '#160208', glow: [255, 50, 110], ink: '#fff',
+      paint(g, t, T) {
+        const beat = Math.pow(Math.max(0, Math.sin(T * (4 + 6 * t))), 8);
+        const s = u(34 + 8 * t + beat * 14 * (0.3 + t));
+        g.save(); g.translate(C, C); g.rotate(Math.PI / 4);
+        g.fillStyle = '#ff2b6c'; g.beginPath(); g.roundRect(-s, -s, s * 2, s * 2, s * 0.55); g.fill(); g.restore();
+        blob(g, 64, 64, 12 - 4 * t, 12 - 4 * t, 0, '#0a0003');
+        for (const [x, y] of [[8, 8], [120, 8], [8, 120], [120, 120]]) blob(g, x, y, 18, 18, 0, '#000');
+        rim(g, '#ff86b0', 8);
+      } },
+    { id: 'fear', label: 'FEAR', behave: 'fear', base: '#f07ee2', glow: [240, 120, 230], ink: '#fff',
+      paint(g, t) {
+        blob(g, 64, 66, 44 + 18 * t, 44 + 18 * t, 0, '#7a1c9a');
+        blob(g, 64, 70, 24 + 26 * t, 24 + 26 * t, 0, '#12001a'); rim(g, '#ffc4f4', 10);
+      } },
+    { id: 'shy', label: 'SHYNESS', behave: 'shy', base: '#5248ff', glow: [140, 110, 255], ink: '#fff',
+      paint(g, t) {
+        blob(g, 64, 18 + 14 * t, 74, 46 + 26 * t, 0, '#ff0a7e');
+        blob(g, 64, 92 + 8 * t, 62, 11 - 4 * t, 0, '#fff0fb'); rim(g, '#b6a8ff', 9);
+      } },
+    { id: 'sad', label: 'SADNESS', behave: 'sad', base: '#06070c', glow: [170, 110, 255], ink: '#fff',
+      paint(g, t) {
+        blob(g, 64, 4 + 46 * t, 66, 26, 0, `rgba(${210 - 70 * t},${80 + 30 * t},255,1)`);
+        blob(g, 64, 48 + 40 * t, 72, 26, 0, 'rgba(90,82,150,.8)'); rim(g, '#c4a6ff', 8);
+      } },
+    { id: 'curious', label: 'CURIOSITY', behave: 'curious', base: '#58ccff', glow: [90, 200, 255], ink: '#000',
+      paint(g, t, T, b) {
+        g.save(); g.translate(C, C); g.rotate(b.turn); g.translate(-C, -C);
+        blob(g, 92, 34, 30, 26, 0, '#ff52d2'); blob(g, 36, 96, 30, 26, 0, '#ff52d2');
+        g.strokeStyle = '#001406'; g.lineWidth = u(16 + 4 * t); g.lineCap = 'round';
+        g.beginPath(); g.moveTo(u(-6), u(40)); g.bezierCurveTo(u(50), u(54), u(78), u(76), u(134), u(88)); g.stroke();
+        g.restore(); rim(g, '#a8f0ff', 8);
+      } },
+    { id: 'disgust', label: 'DISGUST', behave: 'disgust', base: '#020602', glow: [110, 230, 40], ink: '#fff',
+      paint(g, t, T) {
+        const sq = 1 - 0.45 * t * (0.5 + 0.5 * Math.sin(T * 13));
+        blob(g, 64, 64, 80, 22 * sq, 0, t > 0.1 ? `rgb(${90 + 70 * t},${255 - 50 * t},26)` : '#5aff1a');
+        blob(g, 4, 64, 22, 20 * sq, 0, '#5aff1a'); blob(g, 124, 64, 22, 20 * sq, 0, '#5aff1a');
+        blob(g, 64, 4, 50, 20, 0, '#000'); blob(g, 64, 124, 50, 20, 0, '#000'); rim(g, '#86d06e', 8);
+      } },
+    { id: 'surprise', label: 'SURPRISE', behave: 'surprise', base: '#46b4ff', glow: [255, 120, 60], ink: '#fff',
+      paint(g, t, T, b) {
+        for (const [x, y] of [[10, 10], [118, 118]]) blob(g, x, y, 26, 26, 0, '#001222');
+        blob(g, 64, 64, 46 + 10 * b.pop, 30 + 8 * b.pop, -0.78, '#ff3a10');
+        blob(g, 64, 64, 26, 16, -0.78, '#ff8a3a');
+        g.save(); g.translate(C, C); g.rotate(-0.78);
+        g.fillStyle = `rgba(255,255,255,${0.75 + 0.25 * b.pop})`;
+        const w = u(4 + 22 * b.pop + 4 * t); g.fillRect(-N, -w / 2, N * 2, w); g.restore();
+        rim(g, '#a6e2ff', 8);
+      } },
+    { id: 'calm', label: 'CALM', behave: 'calm', base: '#0a1450', glow: [80, 120, 255], ink: '#fff',
+      paint(g, t, T) {
+        const br = Math.sin(T * (1.4 - 0.5 * t));
+        blob(g, 64, 64, 64, 36, 0, '#2438c4');
+        blob(g, 64, 64, 46 + 4 * br, 12 + 4 * t + 2 * br, 0, `rgba(130,${200 + 30 * t},255,1)`); rim(g, '#6e8cff', 9);
+      } },
+    { id: 'anxiety', label: 'ANXIETY', behave: 'anxiety', base: '#020702', glow: [255, 90, 200], ink: '#fff',
+      paint(g, t, T) {
+        const ph = T * (1.5 + 14 * t), amp = 8 + 6 * t;
+        waveLine(g, 14, '#ff3ccc', 0, ph, amp, t); waveLine(g, 36, '#ff7a2e', 1.2, ph, amp, t);
+        waveLine(g, 92, '#ff7a2e', 2.4, ph, amp, t); waveLine(g, 114, '#ff3ccc', 3.1, ph, amp, t); rim(g, '#c49aff', 8);
+      } },
+    { id: 'pride', label: 'PRIDE', behave: 'pride', base: '#060902', glow: [255, 190, 60], ink: '#fff',
+      paint(g, t) {
+        blob(g, 64, 132, 40 + 10 * t, 64 + 44 * t, 0, '#ffb72e');
+        blob(g, 64, 132, 24 + 6 * t, 40 + 30 * t, 0, '#fff0b8');
+        blob(g, 64, 0, 70, 26 - 10 * t, 0, '#000'); rim(g, '#e8c46e', 8);
+      } },
+    { id: 'boredom', label: 'BOREDOM', behave: 'boredom', base: '#2a2a31', glow: [150, 150, 165], ink: '#fff',
+      paint(g, t) {
+        blob(g, 64, 86, 62, 40, 0, `rgba(118,116,136,${1 - 0.5 * t})`);
+        blob(g, 64, 20, 50, 20, 0, 'rgba(160,156,176,.5)'); rim(g, '#8c8c98', 8);
+      } },
+  ];
+
+  let W = 0, H = 0, DPR = 1, R = 50, SENSE = 220;
+  const pointer = { x: -9999, y: -9999, active: false };
+  let tiles = [];
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, EMBED ? 1.5 : 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    R = clamp(Math.min(W, H) * 0.07, EMBED ? 22 : 32, 66);
+    SENSE = clamp(Math.min(W, H) * 0.28, EMBED ? 90 : 140, 260);
+    for (const b of tiles) {
+      b.base = R * b.size;
+      b.x = clamp(b.x, b.base * HW, W - b.base * HW);
+      b.y = clamp(b.y, b.base * HH, H - b.base * HH);
+    }
+  }
+  function makeTile(f) {
+    const size = 0.9 + Math.random() * 0.24;
+    const buf = document.createElement('canvas'); buf.width = NW; buf.height = N;
+    return {
+      f, size, buf, g: buf.getContext('2d'), base: R * size,
+      x: R * HW + Math.random() * Math.max(1, W - 2 * R * HW),
+      y: R * 2 + Math.random() * Math.max(1, H - 3 * R),
+      vx: (Math.random() - .5) * 1.2, vy: (Math.random() - .5) * 1.2, wa: Math.random() * Math.PI * 2,
+      t: 0, s: 1, sx: 1, sy: 1, rot: 0, shake: 0, hop: 0, pop: 0, armed: false, turn: 0,
+      seed: Math.random() * 100, w100: 0,
+    };
+  }
+  function place() { tiles = FEELINGS.map(makeTile); for (let k = 0; k < 60; k++) separate(1); }
+  function separate(strength) {
+    for (let a = 0; a < tiles.length; a++) for (let c = a + 1; c < tiles.length; c++) {
+      const P = tiles[a], Q = tiles[c];
+      const dx = Q.x - P.x, dy = Q.y - P.y, d = Math.hypot(dx, dy) || 0.01, nx = dx / d, ny = dy / d;
+      const min = reach(P, nx, ny, P.s) + reach(Q, nx, ny, Q.s) + 12;
+      if (d < min) {
+        const p = (min - d) / 2 * strength;
+        P.x -= nx * p; P.y -= ny * p; Q.x += nx * p; Q.y += ny * p;
+        P.vx -= nx * p * 0.05; P.vy -= ny * p * 0.05; Q.vx += nx * p * 0.05; Q.vy += ny * p * 0.05;
+      }
+    }
+  }
+
+  function behave(id, b, k) {
+    const { t, nx, ny, d, rr, time } = k, a = k.acc;
+    const slow = target => { a.damp = Math.min(a.damp, target); };
+    switch (id) {
+      case 'fear': b.vx -= nx * 0.9 * t; b.vy -= ny * 0.9 * t; a.shake += 3 * t; a.s -= 0.14 * t; break;
+      case 'anger':
+        if (d > rr + 30) { b.vx += nx * 0.5 * t; b.vy += ny * 0.5 * t; } else { b.vx -= nx * 2.4; b.vy -= ny * 2.4; }
+        a.shake += 2 * t; a.s += 0.2 * t; break;
+      case 'love': {
+        const orbit = b.base + 80;
+        if (d > orbit) { b.vx += nx * 0.22 * t; b.vy += ny * 0.22 * t; }
+        else { b.vx += -ny * 0.28 * t - nx * 0.15 * t; b.vy += nx * 0.28 * t - ny * 0.15 * t; }
+        const beat = Math.pow(Math.max(0, Math.sin(time * (4 + 6 * t))), 8);
+        a.s += 0.04 * t + beat * 0.08 * t; break;
+      }
+      case 'shy': b.vx -= nx * 0.28 * t; b.vy -= ny * 0.28 * t; a.s -= 0.36 * t; a.rot -= Math.sign(nx || 1) * 0.35 * t; slow(0.94); break;
+      case 'joy':
+        b.vx += nx * 0.1 * t; b.vy += ny * 0.1 * t;
+        a.hop += Math.abs(Math.sin(time * 9 + b.seed)) * 22 * t; a.rot += Math.sin(time * 9 + b.seed) * 0.12 * t; a.s += 0.08 * t; break;
+      case 'sad': b.vy += 0.14 * t; b.vx -= nx * 0.05 * t; slow(lerp(0.965, 0.9, t)); a.sx += 0.07 * t; a.sy -= 0.1 * t; a.s -= 0.06 * t; break;
+      case 'curious': {
+        const hold = b.base + 110, kk = clamp((d - hold) / hold, -1, 1);
+        b.vx += nx * 0.3 * t * kk; b.vy += ny * 0.3 * t * kk;
+        a.rot += (0.18 + 0.08 * Math.sin(time * 1.6)) * t * Math.sign(nx || 1); slow(lerp(0.965, 0.92, t)); break;
+      }
+      case 'disgust':
+        b.vx -= nx * 0.55 * t; b.vy -= ny * 0.55 * t;
+        a.sx += -0.1 * t + Math.sin(time * 13) * 0.05 * t; a.sy += 0.06 * t - Math.sin(time * 13) * 0.05 * t; a.rot -= Math.sign(nx || 1) * 0.22 * t; break;
+      case 'surprise':
+        if (t > 0.3 && !b.armed) { b.armed = true; b.pop = 1; b.vx -= nx * 7 * MOTION; b.vy -= ny * 7 * MOTION - 2; }
+        if (t < 0.08) b.armed = false; a.s += b.pop * 0.3 + 0.05 * t; break;
+      case 'calm': slow(lerp(0.965, 0.86, t)); a.s += Math.sin(time * 1.4) * 0.03 * (0.4 + t); break;
+      case 'anxiety':
+        b.vx += (Math.random() - .5) * (0.2 + 1.8 * t) * MOTION; b.vy += (Math.random() - .5) * (0.2 + 1.8 * t) * MOTION;
+        b.vx -= nx * 0.12 * t; b.vy -= ny * 0.12 * t; a.shake += 0.5 + 1.6 * t; break;
+      case 'pride': b.vy -= 0.12 * t; a.s += 0.26 * t; a.rot -= 0.1 * t * Math.sign(nx || 1); break;
+      case 'boredom': b.vx += -ny * 0.06 * t - nx * 0.05 * t; b.vy += nx * 0.06 * t - ny * 0.05 * t; slow(lerp(0.965, 0.95, t)); a.rot += 0.08 * t; break;
+    }
+  }
+
+  function update(now, dt) {
+    const time = now / 1000 * TEMPO;
+    if (EMBED) { // a phantom visitor wanders through the field in the home-page preview
+      const p = now / 1000 * 0.22;
+      pointer.x = W * (0.5 + 0.38 * Math.sin(p * 1.3)); pointer.y = H * (0.5 + 0.34 * Math.sin(p * 2.1 + 1)); pointer.active = true;
+    }
+    for (const b of tiles) {
+      const dx = pointer.x - b.x, dy = pointer.y - b.y, d = Math.hypot(dx, dy) || 0.01, nx = dx / d, ny = dy / d;
+      const rr = reach(b, nx, ny, 1);
+      const raw = pointer.active ? clamp(1 - (d - rr) / SENSE, 0, 1) : 0;
+      b.t += (raw - b.t) * 0.055;
+      const t = b.t;
+      b.wa += (Math.random() - 0.5) * 0.12;
+      b.vx += Math.cos(b.wa) * 0.025; b.vy += Math.sin(b.wa) * 0.025;
+      const k = { t, nx, ny, d, rr, time, acc: { s: 0, sx: 0, sy: 0, rot: 0, shake: 0, hop: 0, damp: 0.965 } };
+      behave(b.f.behave, b, k);
+      const ac = k.acc;
+      const want = t > 0.1 ? Math.atan2(ny, nx) - Math.PI / 4 : 0;
+      let diff = want - b.turn; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); b.turn += diff * 0.08;
+      b.pop *= 0.955;
+      b.vx *= ac.damp; b.vy *= ac.damp;
+      const sp = Math.hypot(b.vx, b.vy), max = 7.5;
+      if (sp > max) { b.vx *= max / sp; b.vy *= max / sp; }
+      b.x += b.vx * MOTION * TEMPO * dt; b.y += b.vy * MOTION * TEMPO * dt;
+      const rx = b.base * HW * b.s, ry = b.base * HH * b.s;
+      if (b.x < rx) { b.x = rx; b.vx = Math.abs(b.vx) * 0.6; }
+      if (b.x > W - rx) { b.x = W - rx; b.vx = -Math.abs(b.vx) * 0.6; }
+      if (b.y < ry) { b.y = ry; b.vy = Math.abs(b.vy) * 0.6; }
+      if (b.y > H - ry) { b.y = H - ry; b.vy = -Math.abs(b.vy) * 0.6; }
+      const e = 0.075;
+      b.s += (1 + ac.s - b.s) * e; b.sx += (1 + ac.sx - b.sx) * e; b.sy += (1 + ac.sy - b.sy) * e;
+      b.rot += (ac.rot - b.rot) * 0.06; b.shake += (ac.shake * MOTION - b.shake) * e; b.hop += (ac.hop * MOTION - b.hop) * 0.18;
+    }
+    separate(0.5);
+  }
+
+  function paintBuffer(b, time) {
+    const g = b.g;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none'; g.clearRect(0, 0, NW, N);
+    g.fillStyle = b.f.base; g.fillRect(0, 0, NW, N);
+    if (HAS_FILTER) g.filter = BLUR;
+    g.setTransform(A, 0, 0, 1, 0, 0);
+    b.f.paint(g, b.t, time, b);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
+  }
+  function drawTile(b, time) {
+    const c = ctx, hw = b.base * HW, hh = b.base * HH;
+    const jx = b.shake ? Math.sin(time * 34 + b.seed) * b.shake * 0.8 : 0;
+    const jy = b.shake ? Math.cos(time * 29 + b.seed * 1.7) * b.shake * 0.8 : 0;
+    paintBuffer(b, time);
+    c.save();
+    c.translate(b.x + jx, b.y + jy - b.hop); c.rotate(b.rot); c.scale(b.s * b.sx, b.s * b.sy);
+    pill(c, 0, 0, hw, hh);
+    c.shadowColor = rgba(b.f.glow, 0.18 + 0.5 * b.t); c.shadowBlur = 26 + 46 * b.t;
+    c.fillStyle = b.f.base; c.fill();
+    c.shadowColor = 'transparent'; c.shadowBlur = 0;
+    c.save(); c.clip(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(b.buf, -hw, -hh, hw * 2, hh * 2); c.restore();
+    c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.22)'; c.stroke();
+    if ('letterSpacing' in c) c.letterSpacing = '0px';
+    if (!b.w100) { c.font = `300 100px ${GROTESK}`; b.w100 = c.measureText(b.f.label).width || 1; }
+    const avail = 2 * hw - 2 * hh * 0.75, fs = Math.min(hh * 1.08, 100 * avail / b.w100);
+    c.font = `300 ${fs}px ${GROTESK}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.fillStyle = b.f.ink; c.fillText(b.f.label, 0, fs * 0.358);
+    c.restore();
+  }
+  function drawPointer() {
+    if (!pointer.active || EMBED) return;
+    ctx.save(); ctx.strokeStyle = 'rgba(242,242,240,.9)'; ctx.lineWidth = 1.25;
+    ctx.beginPath(); ctx.arc(pointer.x, pointer.y, 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#f2f2f0'; ctx.beginPath(); ctx.arc(pointer.x, pointer.y, 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  let shown = null;
+  function updateReading() {
+    let best = null;
+    for (const b of tiles) if (b.t > 0.2 && (!best || b.t > best.t)) best = b;
+    if (best !== shown) { shown = best; elName.textContent = best ? best.f.label : ''; }
+  }
+
+  let last = performance.now(), running = true;
+  function frame(now) {
+    if (!running) return;
+    const dt = clamp((now - last) / 16.67, 0.3, 2.5); last = now;
+    update(now, dt);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const time = now / 1000 * TEMPO;
+    for (const b of tiles.slice().sort((a, b) => a.t - b.t)) drawTile(b, time);
+    drawPointer(); updateReading();
+    requestAnimationFrame(frame);
+  }
+  // pause when the tab or the home-page preview is out of view
+  function setRunning(on) { if (on && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } else if (!on) running = false; }
+  document.addEventListener('visibilitychange', () => setRunning(!document.hidden));
+  // the home page tells the preview to pause when it scrolls out of view
+  window.addEventListener('message', e => { if (e.data === 'reflex:pause') setRunning(false); if (e.data === 'reflex:play') setRunning(true); });
+
+  function setPointer(e) { pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true; }
+  if (!EMBED) {
+    canvas.addEventListener('pointermove', setPointer);
+    canvas.addEventListener('pointerdown', setPointer);
+    canvas.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') pointer.active = false; });
+    canvas.addEventListener('pointerleave', () => { pointer.active = false; });
+    canvas.addEventListener('pointercancel', () => { pointer.active = false; });
+    document.getElementById('scatter').addEventListener('click', place);
+  }
+  window.addEventListener('resize', resize);
+  resize(); place();
+  requestAnimationFrame(t => { last = t; frame(t); });
+});
+</script>
+
+</body>
+</html>
