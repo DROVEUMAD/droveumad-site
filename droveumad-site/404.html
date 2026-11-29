@@ -5,14 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lights out — DROVEUMAD</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.png?v=2" sizes="256x256" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <style>
   @font-face{font-family:"General Sans";src:url("/fonts/GeneralSans-Variable.woff2") format("woff2");font-weight:200 700;font-display:swap}
   :root{--paper:#f2f2f0;--lav:#D6D4FD;--ease:cubic-bezier(.2,.8,.2,1);--x:50vw;--y:55vh;--r:170px}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#000;color:var(--paper);font-family:"General Sans",Helvetica,Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
-  .room{position:fixed;inset:0;background:url("/img/404-room.webp") center/cover no-repeat}
-  .ghost{opacity:.05}
+  .room{position:fixed;inset:0;background:url("/room/base.webp?v=e") center/cover no-repeat}
+  .ghost{opacity:.22;filter:brightness(.55) saturate(.6) hue-rotate(-12deg)}
   .lit{-webkit-mask-image:radial-gradient(circle var(--r) at var(--x) var(--y),#000 0,#000 35%,transparent 100%);mask-image:radial-gradient(circle var(--r) at var(--x) var(--y),#000 0,#000 35%,transparent 100%);transition:-webkit-mask-size 1s var(--ease)}
   body.on .lit{-webkit-mask-image:none;mask-image:none}
   body.on .ghost{opacity:0}
@@ -56,7 +58,7 @@
 <script>
 (() => {
   const root = document.documentElement, sw = document.getElementById('sw'), msg = document.getElementById('msg');
-  const IMG_A = 1280 / 800, SWITCH = [0.315, 0.43];   // on the wall beside the tube light, left of the DCAW poster
+  const IMG_A = 1920 / 1200, SWITCH = [0.315, 0.43];   // on the wall beside the tube light, left of the DCAW poster
   let x = innerWidth / 2, y = innerHeight * 0.55, tx = x, ty = y, idle = 0, lastMove = 0;
   // where a point of the picture lands on screen with background-size: cover
   function toScreen(p) {
