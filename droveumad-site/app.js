@@ -354,6 +354,28 @@ function movePill(instant) {
   if (instant) { pill.offsetWidth; pill.style.transition = ''; }
 }
 let switching = null;
+/* Index: swipe sideways (finger or trackpad) to step through the category tabs */
+function stepFilter(dir) {
+  const i = FILTERS.findIndex(([k]) => k === filter), j = i + dir;
+  if (j >= 0 && j < FILTERS.length) setFilter(FILTERS[j][0]);
+}
+{
+  const ix = document.getElementById('index');
+  let sx = null, sy = 0, acc = 0, lock = 0, lastW = 0;
+  ix.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+  ix.addEventListener('touchend', (e) => {
+    if (sx === null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
+    if (e.target.closest && e.target.closest('.filters')) return;   // the tab bar scrolls on its own
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) stepFilter(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  ix.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;           // vertical scroll stays a scroll
+    const now = performance.now(); if (now < lock) { lock = Math.max(lock, now + 300); acc = 0; return; }   // let trackpad momentum die out
+    if (now - lastW > 300) acc = 0; lastW = now;
+    acc += e.deltaX;
+    if (Math.abs(acc) > 70) { stepFilter(acc > 0 ? 1 : -1); acc = 0; lock = now + 600; }
+  }, { passive: true });
+}
 function setFilter(k) {
   if (k === filter) return;
   filter = k;
