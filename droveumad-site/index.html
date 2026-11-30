@@ -167,6 +167,34 @@
     .sw{width:18px;height:18px}
     #case .grid>*{grid-column:span 12!important}
   }
+
+  /* phone menu: opening it switches the tube light on */
+  .mbtn,#mmenu{display:none}
+  @media (max-width:760px){
+    .tl [data-open-index]{display:none}
+    .mbtn{display:block;font:inherit;color:var(--paper)}
+    body.menu-open .tl{z-index:61}
+    body.menu-open .tr,body.menu-open .bl,body.menu-open #light,body.menu-open #hotspots{opacity:0;pointer-events:none}
+    #mmenu{display:flex;flex-direction:column;position:fixed;inset:0;z-index:60;padding:84px 20px calc(26px + env(safe-area-inset-bottom));background:rgba(4,4,4,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+    body.menu-open #mmenu{opacity:1;visibility:visible;transition:opacity .2s}
+    #mmenu .tube{position:absolute;left:16px;right:16px;top:62px;height:5px;border-radius:5px;background:#1d1d1d}
+    #mmenu .wash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(130% 55% at 50% 0%,color-mix(in srgb,var(--mc) 26%,transparent),transparent 70%);opacity:0}
+    body.menu-open #mmenu .tube{animation:tubeOn .7s steps(1) forwards}
+    body.menu-open #mmenu .wash{animation:washOn .7s steps(1) forwards}
+    @keyframes tubeOn{0%{background:#1d1d1d}12%{background:var(--mc);box-shadow:0 0 16px 2px var(--mc)}22%{background:#2a2a2a;box-shadow:none}38%{background:var(--mc);box-shadow:0 0 16px 2px var(--mc)}48%{background:#2a2a2a;box-shadow:none}62%,100%{background:var(--mc);box-shadow:0 0 18px 2px var(--mc),0 0 80px 14px color-mix(in srgb,var(--mc) 35%,transparent)}}
+    @keyframes washOn{0%,61%{opacity:0}62%,100%{opacity:1}}
+    #mmenu ol{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;position:relative}
+    #mmenu li a{display:grid;grid-template-columns:34px 1fr;align-items:baseline;padding:8px 0;color:var(--paper);text-decoration:none;opacity:0;transform:translateY(8px)}
+    body.menu-open #mmenu li a{animation:itemOn .5s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(.42s + var(--i) * .07s)}
+    @keyframes itemOn{0%{opacity:0;transform:translateY(8px)}30%{opacity:.35}45%{opacity:.1}100%{opacity:1;transform:none}}
+    #mmenu .n{font-size:11px;color:#777}
+    #mmenu .t{font-size:clamp(44px,14vw,64px);font-weight:700;letter-spacing:-.045em;line-height:.98;text-transform:uppercase}
+    #mmenu .s{grid-column:2;font-size:13px;color:#8d8d8d;margin-top:2px}
+    #mmenu li a:active .t{color:var(--mc)}
+    #mmenu .foot{margin-top:auto;display:flex;justify-content:space-between;font-size:10px;color:#777;position:relative;opacity:0}
+    body.menu-open #mmenu .foot{animation:itemOn .5s .8s forwards}
+    #mmenu .foot a{color:#bbb;text-decoration:none}
+  }
   @media (prefers-reduced-motion: reduce){
     *{transition:none!important;animation:none!important}
   }
@@ -192,6 +220,7 @@
   <nav class="corner tl" aria-label="Primary">
     <a href="#" class="logo" aria-label="DROVEUMAD"><img src="img/wm-white.png" alt="DROVEUMAD" style="height:12px;display:block"></a>
     <button type="button" data-open-index>Work</button>
+    <button type="button" class="mbtn" id="mbtn" aria-expanded="false" aria-controls="mmenu"><span class="ml">Menu</span></button>
     <a href="#lab" class="hide-m">Lab</a>
     <a href="#about" class="hide-m">About</a>
   </nav>
@@ -219,6 +248,28 @@
     <a class="lav" href="mailto:hello@droveumad.com">Get in touch</a>
   </nav>
 
+
+  <div id="mmenu" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true">
+    <div class="tube" aria-hidden="true"></div><div class="wash" aria-hidden="true"></div>
+    <ol>
+      <li><a href="#index" style="--i:0"><span class="n mono">01</span><span class="t">Work</span><span class="s">Twenty projects, one index</span></a></li>
+      <li><a href="#lab" style="--i:1"><span class="n mono">02</span><span class="t">Lab</span><span class="s">Experiments, like Reflex</span></a></li>
+      <li><a href="#about" style="--i:2"><span class="n mono">03</span><span class="t">About</span><span class="s">Who's behind the studio</span></a></li>
+      <li><a href="mailto:hello@droveumad.com" style="--i:3"><span class="n mono">04</span><span class="t">Contact</span><span class="s">hello@droveumad.com</span></a></li>
+    </ol>
+    <div class="foot mono"><span id="mclock">IST —</span><a href="https://www.instagram.com/droveumad/" target="_blank" rel="noopener">Instagram ↗</a></div>
+  </div>
+  <script>
+  (function(){
+    var b=document.getElementById('mbtn'),m=document.getElementById('mmenu'),lbl=b.querySelector('.ml');
+    function colour(){var s=document.querySelector('#light [aria-pressed="true"]');var c=s&&s.style.getPropertyValue('--c');return c||'#D6D4FD';}
+    function clock(){var t=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());var h=+t.slice(0,2);document.getElementById('mclock').textContent=(h>=10&&h<22?'Studio lights on':'Studio lights off')+' · IST '+t;}
+    function set(open){document.documentElement.style.setProperty('--mc',colour());document.body.classList.toggle('menu-open',open);b.setAttribute('aria-expanded',open);m.setAttribute('aria-hidden',!open);lbl.textContent=open?'Close':'Menu';if(open)clock();if(navigator.vibrate)navigator.vibrate(10);}
+    b.addEventListener('click',function(e){e.stopPropagation();set(!document.body.classList.contains('menu-open'));});
+    m.querySelectorAll('ol a').forEach(function(a){a.addEventListener('click',function(){set(false);if(a.hash&&a.hash===location.hash)dispatchEvent(new HashChangeEvent('hashchange'));});});
+    addEventListener('keydown',function(e){if(e.key==='Escape'&&document.body.classList.contains('menu-open'))set(false);});
+  })();
+  </script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
