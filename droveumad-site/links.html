@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Links — DROVEUMAD</title>
+<meta name="description" content="Dhruv Mehta (DROVEUMAD), Creative Director & Technologist. Work, experiments and where to find him.">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="icon" href="/favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.png?v=2" sizes="256x256" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<style>
+@font-face{font-family:"General Sans";src:url("/fonts/GeneralSans-Variable.woff2") format("woff2");font-weight:200 700;font-display:swap}
+:root{--paper:#f2f2f2;--lav:#D6D4FD;--glow:#D6D4FD;--panel:#121212;--line:#232323}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#070707;color:var(--paper);font-family:"General Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100svh;display:flex;justify-content:center;padding:0 14px 40px}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.06em;text-transform:uppercase}
+main{width:100%;max-width:460px;position:relative}
+
+/* the tube light */
+.tube{position:sticky;top:0;z-index:3;padding:18px 0 26px;background:linear-gradient(#070707 70%,transparent)}
+.tube i{display:block;height:6px;border-radius:6px;background:#1b1b1b;transition:background .25s,box-shadow .25s}
+body.lit .tube i{background:var(--glow);box-shadow:0 0 18px 2px var(--glow),0 0 90px 18px color-mix(in srgb,var(--glow) 35%,transparent)}
+.wash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--glow) 22%,transparent),transparent 70%);opacity:0;transition:opacity .3s}
+body.lit .wash{opacity:1}
+
+header{display:flex;flex-direction:column;gap:14px;padding:6px 4px 26px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#8e8e8e}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#444;margin-right:7px;vertical-align:1px}
+.open .dot{background:#7dff9b;box-shadow:0 0 10px #7dff9b}
+h1{margin:8px 0 2px}.wm{display:block;width:100%;height:auto}
+.bio{font-size:15px;line-height:1.4;color:#bdbdbd;max-width:34ch}
+
+/* switchboard */
+.board{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:8px;display:flex;flex-direction:column;gap:6px;position:relative;z-index:1}
+.sw{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px;padding:14px 14px 14px 18px;border-radius:12px;background:#171717;color:inherit;text-decoration:none;position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.sw:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+.sw .k{font-size:10px;color:#7a7a7a}
+.sw .t{font-size:20px;font-weight:600;letter-spacing:-.02em;margin-top:3px}
+.sw .s{font-size:13px;color:#9a9a9a;margin-top:2px}
+/* rocker */
+.rk{width:44px;height:64px;border-radius:9px;background:#0c0c0c;border:1px solid #2a2a2a;position:relative;perspective:200px;flex:none}
+.rk b{position:absolute;inset:4px;border-radius:6px;background:linear-gradient(#2b2b2b,#1d1d1d 50%,#151515 50%,#232323);transform:rotateX(14deg);transform-origin:50% 50%;transition:transform .16s cubic-bezier(.3,1.6,.5,1),background .16s}
+.rk b::after{content:"";position:absolute;left:50%;top:9px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#333;transition:background .16s,box-shadow .16s}
+.sw.on .rk b{transform:rotateX(-14deg);background:linear-gradient(#202020,#171717 50%,#262626 50%,#2e2e2e)}
+.sw.on .rk b::after{background:var(--c);box-shadow:0 0 10px var(--c)}
+.sw::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 18%,transparent),transparent 70%);opacity:0;transition:opacity .2s}
+.sw.on::before{opacity:1}
+@media (hover:hover){.sw:hover .rk b::after{background:color-mix(in srgb,var(--c) 60%,#333)}}
+
+
+footer{display:flex;justify-content:space-between;font-size:10px;color:#666;padding:22px 4px 0}
+.flick{animation:flick .5s steps(1)}
+@keyframes flick{0%{opacity:.3}20%{opacity:1}35%{opacity:.4}55%{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wash"></div>
+<main>
+  <div class="tube" aria-hidden="true"><i></i></div>
+  <header>
+    <div class="top mono"><span id="status"><span class="dot"></span><span id="st">—</span></span><span id="clock">IST —</span></div>
+    <h1><img src="/img/wm-white.png" alt="DROVEUMAD" class="wm"></h1>
+    <p class="bio">Dhruv Mehta, Creative Director, designer and technologist.</p>
+  </header>
+
+  <nav class="board" aria-label="Links">
+    <a class="sw" href="/" style="--c:#D6D4FD"><div><div class="k mono">01 — The studio</div><div class="t">Walk into the studio</div><div class="s">All the work, in one room</div></div><span class="rk"><b></b></span></a>
+    <a class="sw" href="/reflex/" style="--c:#ff5a4d"><div><div class="k mono">02 — Lab</div><div class="t">Reflex</div><div class="s">An experiment you can touch</div></div><span class="rk"><b></b></span></a>
+    <a class="sw" href="https://www.instagram.com/droveumad/" target="_blank" rel="noopener" style="--c:#ffb36b"><div><div class="k mono">03 — Instagram</div><div class="t">@droveumad</div><div class="s">Process, motion, the in-between</div></div><span class="rk"><b></b></span></a>
+    <a class="sw" href="mailto:hello@droveumad.com" style="--c:#c8ff00"><div><div class="k mono">04 — Email</div><div class="t">hello@droveumad.com</div><div class="s">For briefs, collaborations, hellos</div></div><span class="rk"><b></b></span></a>
+  </nav>
+
+  <footer class="mono"><span>© DROVEUMAD</span><span>Flip a switch</span></footer>
+</main>
+<script>
+// studio hours, Delhi time
+function tickClock(){
+  const now = new Date(), t = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}).format(now);
+  const h = +t.slice(0,2), open = h >= 10 && h < 22;
+  document.getElementById('clock').textContent = 'IST ' + t;
+  document.getElementById('st').textContent = open ? 'Studio lights on' : 'Studio lights off';
+  document.getElementById('status').classList.toggle('open', open);
+}
+tickClock(); setInterval(tickClock, 15000);
+
+// flip the switch, light the tube in that colour, then go
+const body = document.body;
+document.querySelectorAll('.sw').forEach((a) => {
+  const c = a.style.getPropertyValue('--c');
+  const light = () => { document.documentElement.style.setProperty('--glow', c); body.classList.add('lit'); };
+  if (matchMedia('(hover:hover)').matches) {
+    a.addEventListener('mouseenter', light);
+    a.addEventListener('mouseleave', () => { if (!a.classList.contains('on')) body.classList.remove('lit'); });
+  }
+  a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    document.querySelectorAll('.sw.on').forEach((o) => o.classList.remove('on'));
+    a.classList.add('on'); light();
+    const tube = document.querySelector('.tube i'); tube.classList.remove('flick'); void tube.offsetWidth; tube.classList.add('flick');
+    if (navigator.vibrate) navigator.vibrate(12);
+    setTimeout(() => {
+      if (a.target === '_blank') { window.open(a.href, '_blank', 'noopener'); setTimeout(() => { a.classList.remove('on'); body.classList.remove('lit'); }, 300); }
+      else location.href = a.href;
+    }, 420);
+  });
+});
+window.addEventListener('pageshow', () => { document.querySelectorAll('.sw.on').forEach((o) => o.classList.remove('on')); body.classList.remove('lit'); });
+</script>
+</body>
+</html>

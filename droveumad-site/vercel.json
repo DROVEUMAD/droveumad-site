@@ -12,7 +12,6 @@
     { "source": "/about", "destination": "/#about", "permanent": true },
     { "source": "/contact", "destination": "/#about", "permanent": true },
     { "source": "/work", "destination": "/#index", "permanent": true },
-    { "source": "/links", "destination": "/", "permanent": false },
     { "source": "/shop", "destination": "/", "permanent": true },
     { "source": "/exhibits", "destination": "/", "permanent": true },
     { "source": "/art-droveumad", "destination": "/", "permanent": true },
