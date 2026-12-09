@@ -18,6 +18,9 @@ const P = [
   { id: 'overland', name: 'Overland', short: 'Overland', what: 'Exhibition Identity & Campaign', year: '2026', tags: 'Branding', client: 'LATITUDE 28',
     media: ['overland-01.webp', 'overland-02.webp', 'overland-03.webp', 'overland-04.webp', 'overland-05.webp'],
     story: 'Overland, there’s shorter time to dream was a group show at LATITUDE 28, New Delhi, curated by Shristi Sainani, on how migration reshapes language, body, land and home. I designed the exhibition identity and its campaign: the invite, an animated poster, the artist announcement, and a post and story for every artist in the show, carried by a soft pink horizon and a serif title that runs across each piece.' },
+  { id: 'sept', name: 'Sept Fragrances', short: 'Sept', what: 'Visual Language, Typeface & Launch Campaign', year: '2026', tags: 'Branding', client: 'SEPT',
+    media: ['sept-01.webp', 'sept-02.webp', 'sept-03.webp', 'sept-04.webp', 'sept-05.webp', 'sept-06.webp', 'sept-07.webp', 'sept-08.webp', 'sept-09.webp', 'sept-10.webp'],
+    story: 'Sept is a small-batch fine fragrance studio between New Delhi and Paris. For its India launch I built the visual language: a custom typeface drawn from hand-lettering, tactile paper labels, typewriter-set notes, and a grid where the logo and fragrance name shift with each image. It carried across the launch announcement, cards for Lores, Glazed Oud and Rose Caravan, and the Notes on Sept series.' },
   { id: 'takeon', name: 'Take On Symposium', short: 'Take On', what: 'Branding', year: '2025', tags: 'Branding', client: 'Take On Art Magazine',
     media: ['takeon-03.mp4', 'takeon-01.webp', 'takeon-02.webp'],
     story: 'Branding, social media and print for Take On Symposium by TAKE on Art magazine: an international symposium on indigenous, resistant epistemologies and the normative frame of the contemporary, held at Arthshila, Delhi, on 22 and 23 August 2025. The system ran from the poster to a speaker card for every participant.' },
@@ -88,10 +91,10 @@ const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
 const IMG_A = 1920 / 1200;
-const ANCH = {"dcaw": [0.4088, 0.3525], "sales": [0.532, 0.4355], "lat": [0.4819, 0.4501], "iaf": [0.2643, 0.3424], "overland": [0.7713, 0.3194], "takeon": [0.8391, 0.3029], "provenance": [0.7224, 0.7172], "akari": [0.8207, 0.4412], "social": [0.2184, 0.4301], "lab": [0.7928, 0.5349], "cohort10": [0.6467, 0.4623], "celid": [0.6707, 0.3489], "homehancer": [0.5453, 0.5528], "badfit": [0.1325, 0.7146], "bud": [0.3271, 0.7021], "mvmnt": [0.2971, 0.6833], "six5six": [0.1623, 0.6378], "dmba": [0.3869, 0.6907]};
+const ANCH = {"dcaw": [0.4088, 0.3525], "sales": [0.532, 0.4355], "lat": [0.4819, 0.4501], "iaf": [0.2643, 0.3424], "overland": [0.7713, 0.3194], "takeon": [0.8391, 0.3029], "provenance": [0.7224, 0.7172], "akari": [0.8207, 0.4412], "social": [0.2184, 0.4301], "lab": [0.7928, 0.5349], "cohort10": [0.6467, 0.4623], "celid": [0.6707, 0.3489], "homehancer": [0.5453, 0.5528], "badfit": [0.1325, 0.7146], "bud": [0.3271, 0.7021], "mvmnt": [0.2971, 0.6833], "six5six": [0.1623, 0.6378], "dmba": [0.3869, 0.6907], "sept": [0.2873, 0.467]};
 const ld = new THREE.TextureLoader();
 const loadRaw = (src) => { const t = ld.load(src); t.colorSpace = THREE.NoColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
-const tBase = loadRaw('room/base.webp?v=e'), tTube = loadRaw('room/tube.webp?v=e');
+const tBase = loadRaw('room/base.webp?v=f'), tTube = loadRaw('room/tube.webp?v=f');
 
 const U = {
   uBase: { value: tBase }, uTube: { value: tTube },
@@ -202,6 +205,7 @@ const PRESETS = [['Warm', '#ffd9b8'], ['Pink', '#ff4f9a'], ['Red', '#ff2a1f'], [
 const DEFAULT_LIGHT = '#ffd9b8';
 // each project's own light, used while you hover it
 const TINT = {
+  sept: '#8f9cf5',
   bud: '#ff2a1f', overland: '#ff6fa3', iaf: '#ff7a1a', dcaw: '#c9b6ff', lab: '#ff3fb0', cohort10: '#8a5cff', social: '#3fffc8',
   sales: '#3f8cff', lat: '#ffb36b', takeon: '#ffffff', provenance: '#e8c98a', akari: '#ff5a4d', homehancer: '#ffc2a8', badfit: '#f4f4f4', celid: '#3fd0ff', mvmnt: '#c8ff00', six5six: '#ffffff', dmba: '#f2e600'
 };
@@ -525,7 +529,7 @@ function openProject(id) {
   renderCase(byId[id]);
   setTimeout(() => showSheet(true), a && !reduce && !already ? 700 : 0);
 }
-const CLIENTS = ['India Art Fair', 'Delhi Contemporary Art Week', 'Budweiser India', 'Latitude 28', 'adidas', 'SOCIAL', '10K Designers', 'Six5Six', 'Lemonade', 'BADFIT', 'Provenance Capital', 'Akari Trading', 'Salesfokuz'];
+const CLIENTS = ['India Art Fair', 'Delhi Contemporary Art Week', 'Budweiser India', 'Latitude 28', 'Sept Fragrances', 'adidas', 'SOCIAL', '10K Designers', 'Six5Six', 'Lemonade', 'BADFIT', 'Provenance Capital', 'Akari Trading', 'Salesfokuz'];
 function openAbout() {
   current = null; focusHome();
   caseBody.innerHTML = `<div style="display:flex;flex-direction:column;gap:2px">
