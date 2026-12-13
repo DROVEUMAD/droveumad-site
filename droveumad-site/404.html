@@ -40,6 +40,7 @@
   @media (hover:none){.cursor{display:none}}
   @media (prefers-reduced-motion:reduce){body.on .lit,body.on .dock a.primary{animation:none}}
 </style>
+<script src="/analytics.js"></script>
 </head>
 <body>
   <div class="room ghost" aria-hidden="true"></div>
@@ -56,6 +57,7 @@
     <a href="mailto:hello@droveumad.com">Get in touch</a>
   </nav>
 <script>
+window.dm && window.dm('not_found', { path: location.pathname, from: document.referrer || null });
 (() => {
   const root = document.documentElement, sw = document.getElementById('sw'), msg = document.getElementById('msg');
   const IMG_A = 1920 / 1200, SWITCH = [0.315, 0.43];   // on the wall beside the tube light, left of the DCAW poster
@@ -91,6 +93,7 @@
   setInterval(() => { if (!document.body.classList.contains('on')) sw.style.opacity = near() ? 1 : 0; }, 60);
   sw.style.opacity = 0; sw.style.transition = 'opacity .25s, box-shadow .3s, scale .3s';
   sw.addEventListener('click', () => {
+    window.dm && window.dm('lights_on_404', { path: location.pathname });
     document.body.classList.add('on'); sw.style.opacity = 1;
     sw.setAttribute('aria-label', 'Lights are on');
     msg.textContent = 'There we go. Still nothing on this page, but the rest of the studio is right this way.';

@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import Lenis from 'lenis';
 
+/* analytics: analytics.js defines window.dm; this is a no-op if it isn't there */
+const track = (e, p) => { try { window.dm?.(e, p); } catch (_) {} };
+const T0 = performance.now();
+let via = 'link';   // how the next project was opened: room, index, next, prev, link
+
 /* ================= data ================= */
 const P = [
   { id: 'dcaw', name: 'Delhi Contemporary Art Week', short: 'DCAW', what: 'Brand Design', year: '2025', tags: 'Branding / Motion', client: 'DCAW',
@@ -82,7 +87,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
    Two images from Blender: the room with the tube lights off, and the light the tubes add on their own (in white).
    The shader adds them back together in any colour, in linear light, then tone-maps (AgX) like the render. */
 const stage = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });  // kept so session replays can see the room
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.AgXToneMapping;
 renderer.toneMappingExposure = 1.0;
@@ -131,8 +136,8 @@ const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
 }));
 scene.add(quad);
 let loaded = 0;
-THREE.DefaultLoadingManager.onLoad = () => { loaded = 1; document.body.classList.add('ready'); };
-setTimeout(() => document.body.classList.add('ready'), 6000);
+THREE.DefaultLoadingManager.onLoad = () => { loaded = 1; document.body.classList.add('ready'); track('room_loaded', { ms: Math.round(performance.now() - T0), phone: innerWidth / innerHeight < 0.9 }); };
+setTimeout(() => { document.body.classList.add('ready'); if (!loaded) track('room_slow', { after_ms: 6000 }); }, 6000);
 
 /* ---------- view: cover the screen, zoom into a piece, swipe-pan on phones ---------- */
 const view = { cx: 0.5, cy: 0.5, z: 1 }, goal = { cx: 0.5, cy: 0.5, z: 1 };
@@ -230,10 +235,12 @@ function renderLight() {
   lab.setAttribute('aria-pressed', String(!!custom)); if (custom) lab.style.setProperty('--c', custom);
   lab.innerHTML = `<input type="color" value="${userHex}" aria-label="Pick any light colour">`;
   lab.querySelector('input').addEventListener('input', (e) => setLight(e.target.value, true));
+  lab.querySelector('input').addEventListener('change', (e) => track('light_change', { colour: e.target.value.toLowerCase(), name: 'Custom' }));
   lightEl.appendChild(lab);
 }
 function setLight(hex, live = false) {
   userHex = hex.toLowerCase(); lightGoal = lin(userHex);
+  if (!live) track('light_change', { colour: userHex, name: (PRESETS.find(([, h]) => h === userHex) || ['Custom'])[0] });
   try { localStorage.setItem('dm-light', userHex); } catch (e) {}
   if (!live) renderLight(); else { lightEl.querySelectorAll('.sw').forEach((s) => s.setAttribute('aria-pressed', 'false')); const p = lightEl.querySelector('.pick'); p.setAttribute('aria-pressed', 'true'); p.style.setProperty('--c', userHex); }
 }
@@ -298,6 +305,7 @@ const hsWrap = document.getElementById('hotspots');
 const arrow = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7h8M8 4l3 3-3 3"/></svg>';
 const TOUCH = matchMedia('(hover: none)').matches;
 let armed = null;
+const hovered = new Set();
 function arm(id) { armed = id; spots.forEach((s) => s.el.classList.toggle('on', s.id === id)); tint(id); }
 addEventListener('click', () => { if (armed) arm(null); });
 addEventListener('hashchange', () => { if (armed) arm(null); });
@@ -310,9 +318,9 @@ const spots = Object.keys(ANCH).map((id) => {
   b.addEventListener('click', (e) => {
     e.stopPropagation();
     if (TOUCH && armed !== id) { arm(id); return; }   // phones: first tap names it, second tap opens it
-    arm(null); location.hash = id;
+    arm(null); via = 'room'; location.hash = id;
   });
-  b.addEventListener('pointerenter', () => tint(id)); b.addEventListener('focus', () => tint(id));
+  b.addEventListener('pointerenter', () => { tint(id); if (!hovered.has(id)) { hovered.add(id); track('object_hover', { object: id }); } }); b.addEventListener('focus', () => tint(id));
   b.addEventListener('pointerleave', () => { if (!armed) tint(null); }); b.addEventListener('blur', () => { if (!armed) tint(null); });
   hsWrap.appendChild(b);
   return { id, el: b, a: ANCH[id] };
@@ -342,7 +350,7 @@ function buildList(shown, animate) {
     if (anchorOf(p.id)) b.dataset.room = '1';
     b.innerHTML = `<span class="n">${num(p)}</span><span>${p.name}</span><span class="y">${p.year}</span>`;
     b.style.transitionDelay = (i * 18) + 'ms';
-    b.addEventListener('click', () => { closeIndex(); location.hash = p.id; });
+    b.addEventListener('click', () => { closeIndex(); via = 'index'; location.hash = p.id; });
     li.appendChild(b); list.appendChild(li);
     if (animate && !reduce) {
       b.animate([{ opacity: 0, transform: 'translateY(18px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
@@ -386,7 +394,7 @@ function stepFilter(dir) {
 }
 function setFilter(k) {
   if (k === filter) return;
-  filter = k;
+  filter = k; track('index_filter', { filter: k });
   filtersEl.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
   movePill(false);
   const shown = shownFor(k);
@@ -429,6 +437,7 @@ addEventListener('resize', () => { movePill(true); reserveListHeight(); });
 const indexEl = document.getElementById('index');
 const indexBtn = document.getElementById('indexBtn');
 function openIndex() {
+  track('index_open');
   document.body.classList.add('dim', 'index-open');
   requestAnimationFrame(() => { reserveListHeight(); movePill(true); });
   indexEl.setAttribute('aria-hidden', 'false'); indexBtn.setAttribute('aria-expanded', 'true'); indexBtn.textContent = 'Close';
@@ -510,9 +519,11 @@ function startLenis() {
   if (reduce) return;
   lenis?.destroy();
   lenis = new Lenis({ wrapper: caseEl, content: caseBody, lerp: 0.1, smoothWheel: true });
+  lenis.on('scroll', (l) => { if (l.progress > caseDepth) caseDepth = l.progress; });
 }
+caseEl.addEventListener('scroll', () => { const m = caseEl.scrollHeight - caseEl.clientHeight; if (m > 0) caseDepth = Math.max(caseDepth, caseEl.scrollTop / m); }, { passive: true });
 (function raf(t) { lenis?.raf(t); requestAnimationFrame(raf); })(0);
-function go(d) { location.hash = nextOf(current, d).id; }
+function go(d) { via = d > 0 ? 'next' : 'prev'; location.hash = nextOf(current, d).id; }
 function showSheet(withProjectNav) {
   document.body.classList.add('dim');
   caseEl.scrollTop = 0;
@@ -523,7 +534,16 @@ function showSheet(withProjectNav) {
     startLenis(); lenis?.scrollTo(0, { immediate: true });
   }, wasOpen ? 0 : 50);
 }
+let caseT = 0, caseId = null, caseDepth = 0;
+function endCase() {
+  if (!caseId) return;
+  track('project_close', { project: caseId, seconds: Math.round((performance.now() - caseT) / 1000), scrolled_pct: Math.round(caseDepth * 100) });
+  caseId = null;
+}
+function startCase(id) { endCase(); caseId = id; caseT = performance.now(); caseDepth = 0; }
+addEventListener('pagehide', endCase);
 function openProject(id) {
+  startCase(id); track('project_open', { project: id, via }); via = 'link';
   current = id;
   const a = anchorOf(id);
   const already = document.body.classList.contains('case-open');
@@ -534,6 +554,7 @@ function openProject(id) {
 }
 const CLIENTS = ['India Art Fair', 'Delhi Contemporary Art Week', 'Budweiser India', 'Latitude 28', 'Sept Fragrances', 'Auro', 'adidas', 'SOCIAL', '10K Designers', 'Six5Six', 'Lemonade', 'BADFIT', 'Provenance Capital', 'Akari Trading', 'Salesfokuz'];
 function openAbout() {
+  startCase('about');
   current = null; focusHome();
   caseBody.innerHTML = `<div style="display:flex;flex-direction:column;gap:2px">
     <header class="blk hero" style="padding:16px 18px 0;overflow:hidden"><div class="meta mono"><span>ABOUT</span><span>NEW DELHI</span></div><h1 style="margin-bottom:-.1em">Dhruv Mehta</h1></header>
@@ -553,6 +574,7 @@ function reflexFrame() {
   return `<iframe src="${src}" title="Reflex, an interactive experiment" loading="lazy" style="display:block;width:100%;height:100%;border:0;${TOUCH ? 'pointer-events:none;' : ''}"></iframe>`;
 }
 function openLab() {
+  startCase('lab');
   current = null; focusOn('lab'); tint('lab');
   caseBody.innerHTML = `<div style="display:flex;flex-direction:column;gap:2px">
     <header class="blk hero" style="padding:16px 18px 0;overflow:hidden"><div class="meta mono"><span>LAB — EXPERIMENTS</span><span>SELF-INITIATED</span></div><h1 style="margin-bottom:-.1em">Lab</h1></header>
@@ -565,6 +587,7 @@ function openLab() {
   showSheet(false);
 }
 function closeProject() {
+  endCase();
   document.body.classList.remove('case-open', 'dim'); caseEl.setAttribute('aria-hidden', 'true');
   focusHome(); tint(null);
   lenis?.destroy(); lenis = null;
@@ -614,3 +637,17 @@ function tick() {
 }
 requestAnimationFrame(tick);
 setTimeout(route, 600);
+
+/* where people tap or click on the room itself (outside the arrows), as a position on the picture */
+let lastTap = 0;
+stage.addEventListener('click', (e) => {
+  if (document.body.classList.contains('dim') || performance.now() - lastTap < 250) return;
+  lastTap = performance.now();
+  const [w, h] = baseSize(), vw_ = w / view.z, vh_ = h / view.z;
+  const cx = vw_ >= 1 ? 0.5 : Math.min(1 - vw_ / 2, Math.max(vw_ / 2, view.cx + parX));
+  const cy = vh_ >= 1 ? 0.5 : Math.min(1 - vh_ / 2, Math.max(vh_ / 2, view.cy + parY));
+  const x = PANO ? (e.clientX - TX) / CW : (cx - vw_ / 2) + (e.clientX / innerWidth) * vw_;
+  const y = (cy - vh_ / 2) + (e.clientY / innerHeight) * vh_;
+  if (x < 0 || x > 1 || y < 0 || y > 1) return;
+  track('room_click', { x: +x.toFixed(4), y: +y.toFixed(4), phone: innerWidth / innerHeight < 0.9 });
+});
