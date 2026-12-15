@@ -43,7 +43,7 @@ body>*:not(.rfx){display:none!important}
 <div class="corner top"><h1>Reflex</h1><p class="hint">Move closer. Each feeling reacts the way it would to you.</p></div>
 <div class="corner bottom" aria-live="polite"><div class="reading"><div class="name" id="name"></div></div></div>
 <a class="pillbtn back" href="/#lab">&larr; Droveumad</a>
-<div class="tools"><button class="pillbtn" id="scatter" type="button">Scatter</button></div>
+<div class="tools"><button class="pillbtn" id="fs" type="button">Fullscreen</button><button class="pillbtn" id="scatter" type="button">Scatter</button></div>
 </div>
 <script>
 document.fonts.load('300 40px "General Sans"').catch(() => {}).finally(() => {
@@ -380,6 +380,11 @@ document.fonts.load('300 40px "General Sans"').catch(() => {}).finally(() => {
     canvas.addEventListener('pointerleave', () => { pointer.active = false; });
     canvas.addEventListener('pointercancel', () => { pointer.active = false; });
     document.getElementById('scatter').addEventListener('click', place);
+    const fs = document.getElementById('fs'), de = document.documentElement, reqFs = de.requestFullscreen || de.webkitRequestFullscreen;
+    if (!reqFs) fs.style.display = 'none';   // iPhone Safari has no fullscreen API; the page already fills the screen there
+    fs.addEventListener('click', () => { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else reqFs.call(de); });
+    const fsLabel = () => { fs.textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? 'Exit fullscreen' : 'Fullscreen'; };
+    document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
   }
   window.addEventListener('resize', resize);
   resize(); place();
