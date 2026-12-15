@@ -484,7 +484,8 @@ function renderCase(p) {
   const info = `<div class="blk" style="grid-column:span 5;padding:22px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:36px">
       <div class="pills"><span class="pill">${esc(p.what)}</span><span class="pill in">${esc(p.short)}</span><span class="pill">${p.year}</span></div>
       ${storyHtml}
-      <div class="mono" style="font-size:12px;line-height:2;color:#c8c8c8;border-top:1px solid #262626;padding-top:14px">CLIENT — ${esc(client).toUpperCase()}<br>DISCIPLINE — ${esc(p.tags).toUpperCase()}<br>YEAR — ${p.year}</div>
+      ${p.lab ? '<a href="reflex/" class="pill in" style="width:max-content;text-decoration:none">Open full screen →</a>' : ''}
+      <div class="mono" style="font-size:12px;line-height:2;color:#c8c8c8;border-top:1px solid #262626;padding-top:14px">${p.lab ? '' : `CLIENT — ${esc(client).toUpperCase()}<br>`}DISCIPLINE — ${esc(p.tags).toUpperCase()}<br>YEAR — ${p.year}</div>
     </div>`;
   let media = '';
   const list = p.media || [];
